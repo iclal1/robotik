@@ -37,6 +37,22 @@ The Phase 5F bounded navigation trial traveled approximately 0.335 m in Gazebo, 
 
 Install dependencies from the package manifests using ROS dependency resolution on a prepared Ubuntu 22.04 / Humble / Fortress machine. See [setup](docs/SETUP_TR.md) for verification and the current map portability step. The checked-in default Nav2 map metadata still points to the original machine's absolute PGM path. On another checkout, select the separate [portable Nav2 metadata example](maps/competition_mapping/20261125T103259Z_572d1928/nav2_portable_example.yaml) as `map:=`. Do not edit the original saved map.
 
+Install easy with shell script:
+```bash
+sudo apt update && sudo apt install git -y
+git clone https://github.com/iclal1/robotik.git
+cd robotik
+chmod +x install.sh
+./install.sh
+```
+
+Run easy with shell script:
+```bash
+cd robotik
+chmod +x run.sh
+./run.sh
+```
+
 ```bash
 cd ~/robotics_competition_ws
 source /opt/ros/humble/setup.bash

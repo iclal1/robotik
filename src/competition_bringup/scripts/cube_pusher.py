@@ -1,30 +1,16 @@
 #!/usr/bin/env python3
-"""Task node: deliver the three cubes to their goal zones (Phase 6/11).
-
-Each cube is moved by a fixed sequence of straight pushes (segments). Per
-segment the node
-  1) reaches an approach pose behind the cube: Nav2 for long legs, its own
-     short straight moves where Nav2 would have to squeeze between cube and
-     wall (all such moves were clearance-checked offline with the real
-     footprint: >= 7.5 cm),
-  2) measures the cube with the camera when it is visible (first segment),
-  3) pushes along the line with cross-track control, then backs off.
-
-Command arbitration: while a Nav2 goal is active the node forwards
-/nav2_cmd_vel to /cmd_vel; during its own moves it publishes /cmd_vel
-itself. cmd_vel_guard stays the last stage (limits, timeout, /emergency_stop).
-/emergency_stop is also honoured here: the run is aborted and goals cancelled.
-
-Localization: TF map->base_footprint (AMCL). The saved map frame starts at the
-robot spawn, so arena = map + START. No Gazebo ground truth is used.
+"""Navigate to staging poses and request bounded, camera-verified pushes.
+The task publishes only candidate velocity. The supervisor owns /cmd_vel.
 """
+import json
+import uuid
 import math
 import time
 
 import rclpy
 from action_msgs.msg import GoalStatus
 from geometry_msgs.msg import PoseStamped, Twist
-from nav2_msgs.action import NavigateThroughPoses, NavigateToPose
+from nav2_msgs.action import NavigateThroughPoses, NavigateToPose, Spin
 from rclpy.action import ActionClient
 from rclpy.node import Node
 from rclpy.time import Time
@@ -33,31 +19,7 @@ from std_msgs.msg import Bool, String
 from tf2_ros import Buffer, TransformListener
 from vision_msgs.msg import Detection3DArray
 
-START = (-2.40, -1.40)
-HALF = 0.09                  # cube half size
-FRONT = 0.2375               # base centre -> pusher face
-CONTACT = HALF + FRONT       # robot centre - cube centre at contact
-MAX_V, MAX_W = 0.30, 1.0     # node-side command limits
-
-# colour: (camera/class name, zone centre,
-#          [(cube start, cube end, approach distance, nav2 waypoints, mode), ...])
-# mode: False -> Nav2 to the approach pose
-#       'ara' -> Nav2 through the waypoints only (last = open staging pose),
-#                then a short own move to the approach pose
-#       True  -> own move to the approach pose
-#       list  -> own moves through these points, then to the approach pose
-ROUTES = {
-    'green': ('green', (2.35, 0.0), [
-        ((-1.60, 0.00), (2.35, -0.10), 0.70, [], False)]),
-    'red': ('red', (2.35, 1.2), [
-        ((-1.60, 1.20), (-0.40, -0.05), 0.55, [(-2.30, 0.55, 90), (-2.35, 1.40, 90)], 'ara'),
-        ((-0.40, -0.05), (1.60, -0.10), 0.60, [], True),
-        ((1.60, -0.10), (2.35, 1.20), 0.55, [], [(1.10, -0.10)])]),
-    'blue': ('blue', (2.35, -1.2), [
-        ((-1.60, -1.20), (-0.45, -0.05), 0.55, [(-2.30, -0.55, -90), (-2.35, -1.40, -90)], 'ara'),
-        ((-0.45, -0.05), (1.60, -0.40), 0.60, [], True),
-        ((1.60, -0.40), (2.35, -1.20), 0.50, [], False)]),
-}
+from push_routes import CONTACT, HALF, MAX_V, MAX_W, ROUTES, START
 ALIASES = {'yesil': 'green', 'kirmizi': 'red', 'mavi': 'blue'}
 TR = {'green': 'yesil', 'red': 'kirmizi', 'blue': 'mavi'}
 
@@ -80,9 +42,18 @@ class CubePusher(Node):
         bad = [c for c in self.order if c not in ROUTES]
         if bad:
             raise ValueError('order icinde bilinmeyen renk: %s' % bad)
+        self.declare_parameter('short_push_test', False)
+        self.short_test = self.get_parameter('short_push_test').value
+        self.request = self.create_publisher(String, '/competition/contact_request', 1)
+        self.reply = None
+        self.good_frames = []
+        self.create_subscription(String, '/cube_detector/status', self.on_frame, 2)
+        self.create_subscription(String, '/competition/contact_result', self.on_reply, 4)
+        self.create_subscription(String, '/nav2/safety_status', self.on_safety, 2)
         self.nav = ActionClient(self, NavigateToPose, 'navigate_to_pose')
+        self.spin_action = ActionClient(self, Spin, 'spin')
         self.navp = ActionClient(self, NavigateThroughPoses, 'navigate_through_poses')
-        self.cmd = self.create_publisher(Twist, '/cmd_vel', 10)
+        self.cmd = self.create_publisher(Twist, '/competition/task_command', 10)
         self.status_pub = self.create_publisher(String, '/cube_pusher/status', 10)
         self.tf = Buffer()
         self.tfl = TransformListener(self.tf, self)
@@ -101,6 +72,26 @@ class CubePusher(Node):
         self.label = ''
 
     # ---------- callbacks ----------
+    def on_reply(self, msg):
+        self.reply = json.loads(msg.data)
+
+    def on_safety(self, msg):
+        state = json.loads(msg.data)
+        if state['safety_halt_latched'] and not self.estop:
+            self.log('Safety halt: '+state['reason'])
+            self.on_estop(Bool(data=True))
+
+    def on_frame(self, msg):
+        data = json.loads(msg.data)
+        candidates = [d for d in data['detections'] if d.get('color') == self.color]
+        if (not data.get('stamp') or len(candidates) != 1 or not candidates[0].get('valid')
+                or not candidates[0].get('confirmed') or candidates[0].get('confidence', 0) < .65):
+            self.good_frames.clear()
+            return
+        frame = (data['stamp'], candidates[0]['track_id'])
+        if not self.good_frames or self.good_frames[-1] != frame:
+            self.good_frames = (self.good_frames + [frame])[-2:]
+
     def on_clock(self, msg):
         self.sim = msg.clock.sec + msg.clock.nanosec * 1e-9
 
@@ -220,162 +211,90 @@ class CubePusher(Node):
             g = NavigateToPose.Goal()
             g.pose = self.pose_msg(*p)
             ok = self.run_goal(self.nav, g, timeout)
+            if not ok:
+                break
         return ok
 
-    # ---------- own motions ----------
-    def turn(self, heading, tol=0.025):
-        t0 = time.time()
-        while time.time() - t0 < 20:
-            self.tick()
-            p = self.pose()
-            if not p:
-                continue
-            e = wrap(heading - p[2])
-            if abs(e) < tol:
-                break
-            w = max(-0.6, min(0.6, 1.5 * e))
-            if abs(w) < 0.12:
-                w = math.copysign(0.12, w)
-            self.send(0, w)
-        self.stop()
+    def pulse(self, color, index, action):
+        for attempt in range(3):
+            reply = self.request_pulse(color,index,action)
+            if reply['ok']:
+                return reply['reason']
+            if reply['reason'] != 'selected_cube_unconfirmed' or attempt == 2:
+                raise RuntimeError('Contact refused: '+reply['reason'])
+            # The supervisor has revoked the previous segment and sent zero.
+            # Require two distinct new camera frames before requesting again.
+            self.good_frames.clear()
+            deadline = time.monotonic()+1.2
+            while time.monotonic() < deadline:
+                self.tick()
+                if len(self.good_frames) == 2 and self.good_frames[0][1] == self.good_frames[1][1]:
+                    break
+            else:
+                raise RuntimeError('Selected cube could not be reacquired at rest')
 
-    def go_to(self, hx, hy, tol=0.02):
-        """Short move: turn towards the point (or away to reverse), drive straight."""
-        p = self.wait_pose()
-        if math.hypot(hx - p[0], hy - p[1]) < tol:
-            return
-        rev = False
-        yaw = math.atan2(hy - p[1], hx - p[0])
-        if abs(wrap(yaw - p[2])) > math.pi / 2:
-            rev, yaw = True, wrap(yaw + math.pi)
-        self.turn(yaw, tol=0.04)
-        t0 = time.time()
-        while time.time() - t0 < 20:
+    def request_pulse(self, color, index, action):
+        token = uuid.uuid4().hex
+        self.reply = None
+        self.request.publish(String(data=json.dumps(dict(token=token, color=color, segment=index,
+                                                         stamp=self.get_clock().now().nanoseconds*1e-9,
+                                                         action=action, short_test=self.short_test))))
+        deadline = time.monotonic()+5
+        while time.monotonic() < deadline:
             self.tick()
-            p = self.pose()
-            if not p:
-                continue
-            d = math.hypot(hx - p[0], hy - p[1])
-            ahead = (hx - p[0]) * math.cos(p[2]) + (hy - p[1]) * math.sin(p[2])
-            if d < tol or (ahead < 0) != rev:
-                break
-            v = min(0.15, 0.6 * d + 0.03)
-            self.send(-v if rev else v, 0)
-        self.stop()
-
-    def measure_cube(self, expected):
-        """Average camera detections (base_footprint frame) into arena coordinates."""
-        samples = []
-        t0 = time.time()
-        while time.time() - t0 < 1.0 and len(samples) < 8:
-            self.tick()
-            p = self.pose()
-            if p and self.det and time.time() - self.det_time < 0.5:
-                fx, fy = self.det
-                c, s = math.cos(p[2]), math.sin(p[2])
-                samples.append((p[0] + c * fx - s * fy, p[1] + s * fx + c * fy))
-                self.det = None
-        if not samples:
-            self.log('      kamera: kup gorunmuyor, beklenen konum kullaniliyor')
-            return expected
-        cx = sum(o[0] for o in samples) / len(samples)
-        cy = sum(o[1] for o in samples) / len(samples)
-        off = math.hypot(cx - expected[0], cy - expected[1])
-        if off > 0.35:
-            self.log('      kamera: (%.2f, %.2f) beklenenden cok uzak, kullanilmadi' % (cx, cy))
-            return expected
-        self.log('      kamera: kup (%.3f, %.3f), beklenenden %.1f cm' % (cx, cy, 100 * off))
-        return (cx, cy)
-
-    def push_line(self, C, h, robot_end, speed=0.18):
-        """Push along the line through C with heading h until the robot reaches robot_end."""
-        ux, uy = math.cos(h), math.sin(h)
-        max_cross = 0.0
-        t0 = time.time()
-        while time.time() - t0 < 90:
-            self.tick()
-            p = self.pose()
-            if not p:
-                continue
-            x, y, yaw = p
-            cross = -(x - C[0]) * uy + (y - C[1]) * ux
-            left = (robot_end[0] - x) * ux + (robot_end[1] - y) * uy
-            max_cross = max(max_cross, abs(cross))
-            if left <= 0:
-                break
-            v = min(speed, 0.4 * left + 0.04)
-            w = max(-0.5, min(0.5, 2.0 * wrap(h - yaw) - 3.0 * cross))
-            self.send(v, w)
-        self.stop()
-        return max_cross
-
-    def back_off(self, dist=0.25):
-        p = self.wait_pose()
-        t0 = time.time()
-        while time.time() - t0 < 10:
-            self.tick()
-            q = self.pose()
-            if q and math.hypot(q[0] - p[0], q[1] - p[1]) >= dist:
-                break
-            self.send(-0.15, 0)
-        self.stop()
-
-    # ---------- task ----------
-    def segment(self, i, P, Q, dapp, waypoints, mode):
-        h = math.atan2(Q[1] - P[1], Q[0] - P[0])
-        ux, uy = math.cos(h), math.sin(h)
-        A = (P[0] - dapp * ux, P[1] - dapp * uy)
-        self.log('  parca %d: (%.2f, %.2f) -> (%.2f, %.2f), yon %.0f derece'
-                 % (i, P[0], P[1], Q[0], Q[1], math.degrees(h)))
-        self.status('%s parca %d' % (self.label, i))
-        pts = [(wx, wy, math.radians(wd)) for (wx, wy, wd) in waypoints]
-        if mode == 'ara':
-            ok = self.step(i, 'Nav2 bekleme noktasina', self.nav2_go, pts)
-            self.step(i, 'dogrudan yaklasma', self.go_to, *A)
-        elif mode:
-            for M in (mode if isinstance(mode, list) else []):
-                self.step(i, 'dogrudan yaklasma (ara)', self.go_to, *M)
-            self.step(i, 'dogrudan yaklasma', self.go_to, *A)
-            ok = True
-        else:
-            ok = self.step(i, 'Nav2 yaklasma', self.nav2_go, pts + [(A[0], A[1], h)])
-        p = self.wait_pose()
-        self.log('      yaklasma %s: (%.2f, %.2f)' % ('tamam' if ok else 'BASARISIZ', p[0], p[1]))
-        self.step(i, 'donme', self.turn, h)
-        C = self.step(i, 'kamera', self.measure_cube, P) if i == 1 else P
-        h2 = math.atan2(Q[1] - C[1], Q[0] - C[0])
-        u2 = (math.cos(h2), math.sin(h2))
-        lead = min(0.50, dapp)
-        S = (C[0] - lead * u2[0], C[1] - lead * u2[1])
-        p = self.wait_pose()
-        side = -(p[0] - C[0]) * u2[1] + (p[1] - C[1]) * u2[0]
-        behind = -((p[0] - C[0]) * u2[0] + (p[1] - C[1]) * u2[1])
-        if abs(side) < 0.025 and abs(wrap(h2 - p[2])) < 0.15 and behind > CONTACT + 0.05:
-            self.log('      hatta (yan sapma %.1f cm), hizalanma atlandi' % (100 * side))
-        else:
-            self.step(i, 'hizalanma', self.go_to, *S)
-        self.step(i, 'donme', self.turn, h2)
-        robot_end = (Q[0] - CONTACT * u2[0], Q[1] - CONTACT * u2[1])
-        dev = self.step(i, 'itme', self.push_line, C, h2, robot_end)
-        p = self.wait_pose()
-        est = (p[0] + CONTACT * u2[0], p[1] + CONTACT * u2[1])
-        self.step(i, 'geri cekilme', self.back_off)
-        self.log('      kup tahmini (odometri/AMCL): (%.2f, %.2f), hattan sapma %.1f cm'
-                 % (est[0], est[1], 100 * dev))
-        return est
+            if self.reply and self.reply['token'] == token:
+                return self.reply
+        raise RuntimeError('Contact supervisor response timed out')
 
     def deliver(self, colour):
-        name, zone, route = ROUTES[colour]
-        self.color, self.label = name, colour
-        self.log('### %s KUP ###' % TR[colour].upper())
-        est = None
-        for i, (P, Q, dapp, wps, mode) in enumerate(route, 1):
-            est = self.segment(i, P, Q, dapp, wps, mode)
-        inside = abs(est[0] - zone[0]) <= 0.30 - HALF and abs(est[1] - zone[1]) <= 0.30 - HALF
-        self.log('  SONUC %s: tahmini (%.2f, %.2f), bolge merkezinden (%.2f, %.2f) -> %s'
-                 % (TR[colour], est[0], est[1], est[0] - zone[0], est[1] - zone[1],
-                    'bolgede (tahmin)' if inside else 'KONTROL ET'))
-        self.status('%s bitti' % colour)
+        self.color = self.label = colour
+        for i, (p, q, distance, waypoints, mode) in enumerate(ROUTES[colour][2], 1):
+            h = math.atan2(q[1]-p[1], q[0]-p[0])
+            distance = .92 if colour == "green" else max(distance, .86)
+            approach = (p[0]-distance*math.cos(h), p[1]-distance*math.sin(h), h)
+            self.status(f'{colour} parca {i}')
+            points = [(x, y, math.radians(deg)) for x, y, deg in waypoints]
+            # The wheel axle is 5 cm behind base_footprint. Separate the long
+            # side-on staging leg from the final turn so a replan during
+            # rotation cannot pull the robot back toward the previous goal.
+            side_on = colour == 'green' and i == 1
+            if side_on:
+                # Face the green cube from outside its full normal exclusion
+                # before the last staging leg, refreshing the camera track.
+                vantage = (approach[0]+.04, p[1]-.55, .52)
+                if not self.step(i, 'Nav2 observation', self.nav2_go, [vantage]):
+                    raise RuntimeError('Observation navigation failed')
+                approach = (approach[0]+.025, approach[1]+.095, math.pi/2)
+            if not self.step(i, 'Nav2 approach', self.nav2_go, points+[approach]):
+                raise RuntimeError('Staging navigation failed')
+            if side_on:
+                turn = Spin.Goal()
+                turn.target_yaw = wrap(h-self.wait_pose()[2])
+                turn.time_allowance.sec = 20
+                if not self.run_goal(self.spin_action, turn, 22):
+                    raise RuntimeError('Staging turn failed')
+            # Let the last zero velocity and the Nav2 request lease expire.
+            end = time.monotonic()+.4
+            while time.monotonic() < end:
+                self.tick()
+            for _ in range(100):
+                reply = self.pulse(colour, i, 'advance')
+                self.log(f'{colour} {i}: {reply}')
+                if reply in ('waypoint', 'contained', 'short_push_observed'):
+                    break
+            else:
+                raise RuntimeError('Segment pulse budget exhausted')
+            if self.short_test:
+                if reply != 'short_push_observed':
+                    raise RuntimeError('No verified short push')
+                self.log('Single push observed; supervisor stopped')
+                return
+            for _ in range(16):
+                if self.pulse(colour, i, 'withdraw') == 'withdrawn':
+                    break
+            else:
+                raise RuntimeError('Withdrawal incomplete')
+        self.status(f'{colour} bitti')
 
     def wait_ready(self):
         self.status('Nav2 bekleniyor')
@@ -399,6 +318,8 @@ class CubePusher(Node):
         done = []
         for c in self.order:
             self.deliver(c)
+            if self.short_test:
+                return
             done.append((c, self.sim - sim0))
         wall, sim = time.time() - wall0, self.sim - sim0
         self.log('===== OZET =====')
@@ -412,8 +333,8 @@ class CubePusher(Node):
             kinds[k] = kinds.get(k, 0) + dt
         for k, v in sorted(kinds.items(), key=lambda x: -x[1]):
             self.log('  %-18s %5.0f sn duvar saati (%%%.0f)' % (k, v, 100 * v / max(wall, 1e-6)))
-        self.status('bitti %.0f' % sim)
-        self.log('GOREV BITTI; robot duruyor.')
+        self.status('rota_tamamlandi_son_puan_bekleniyor')
+        self.log('Route ended; simultaneous final containment requires independent scoring.')
 
 
 def main():

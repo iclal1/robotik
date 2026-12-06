@@ -20,7 +20,7 @@ from vision_msgs.msg import (Detection2D, Detection2DArray, Detection3D,
                              Detection3DArray, ObjectHypothesisWithPose)
 from visualization_msgs.msg import Marker, MarkerArray
 
-from cube_geometry import (CUBE_SIZE_M, calibration_from_info,
+from cube_geometry import (estimate_clipped_top, side_crop_bounds, CUBE_SIZE_M, calibration_from_info,
                            estimate_cube, perception_state,
                            rotation_from_quaternion)
 from cube_vision import detect_cube_candidates
@@ -146,13 +146,39 @@ class CubeDetector(Node):
                     odom_tf.transform.translation.z])
             for candidate in candidates:
                 estimate = estimate_cube(candidate, calibration, rotation, translation)
+                if estimate.get('reason') == 'contact_or_outline_clipped':
+                    near = estimate_clipped_top(candidate, calibration, rotation, translation)
+                    if near is not None and odom_rotation is not None:
+                        position = (odom_rotation @ np.array([*near['center_position_base_m'], 0.])
+                                    + odom_translation)[:2]
+                        priors = [track for track in self.tracks.values()
+                                  if track['color'] == candidate['color'] and track['hits'] >= 3
+                                  and start-track['seen'] < .25 and track['position'] is not None
+                                  and np.linalg.norm(position-track['position']) < .06]
+                        if len(priors) == 1:
+                            estimate = near
                 if estimate.get('reason') == 'flat_target_or_bad_geometry':
                     continue
                 estimate['distance_valid'] = estimate['valid']
+                # An uncropped vertical silhouette can bound near-field range
+                # even when a side crop is too irregular for a 3D center.
+                if (estimate.get('reason') == 'contact_or_outline_clipped'
+                        and 'tentative_center_range_bounds_m' not in estimate):
+                    bounds = side_crop_bounds(candidate, calibration, rotation, translation)
+                    if bounds is not None:
+                        estimate['tentative_center_range_bounds_m'] = bounds
                 item = self.update_track(
                     candidate, estimate, start, odom_rotation, odom_translation)
                 if candidate.get('requires_track') and 'track_id' not in item:
                     continue
+                # Confidence is a probability and must be <= 1.0. The
+                # contact-edge estimator can round a score of ~1.0009 to
+                # 1.001. Normalize ONLY this tiny numerical overshoot.
+                # Values below threshold, non-finite values, and larger
+                # invalid values remain unchanged for safety rejection.
+                score = item.get('confidence')
+                if isinstance(score, (int, float)) and 1.0 < score <= 1.0011:
+                    item['confidence'] = 1.0
                 self.latest.append(item)
         self.last_error = error
         self.publish_detections(message, preview, error)

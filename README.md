@@ -1,6 +1,23 @@
 # Autonomous Cube Pushing Robot — ROS 2 Robotics Competition
 
-Work in progress for a university robotics competition. This project develops a simulated differential-drive robot intended to navigate an arena and push three colored cubes into matching target zones within an eight-minute autonomous run. Autonomous cube delivery and the full timed run have **not** been demonstrated.
+## Teslim sürümü (CSE412/BYM412)
+Yarışma görevi **iclalversion4** ile çalışır: 3/3 küp hedefte, **191,3 s – 215,0 s** (iki tam koşu, sınır 480 s).
+Ortam: Ubuntu 22.04 + ROS 2 Humble + Gazebo Fortress. Kurulum için `./install.sh`.
+
+```bash
+source /opt/ros/humble/setup.bash
+colcon build --symlink-install
+source install/setup.bash
+ros2 launch competition_bringup competition_task_iclalversion4.launch.py gui:=true rviz:=true
+```
+Önceki koşudan kalan süreçler varsa: `pkill -f "ign gazebo"; pkill -f ros2; pkill -f rviz2`
+
+- Görev zinciri: `cube_pusher_competition_final_v3–v6` → `cube_pusher_chatgpt_v8–v16` → `iclalversion1–10` (`src/competition_bringup/scripts/`).
+- Önceki çalışan sürüm (tek launch, 262–283 s): `v1.0-263sn` etiketi.
+- Çalışma geçmişi: `kaan-ilerleme`, `madde-11`, `iclal-v4-191s` branch'leri.
+
+
+University robotics competition project (CSE412/BYM412). A simulated differential-drive robot navigates a 6 × 4 m arena and pushes three colored cubes into matching target zones within an eight-minute autonomous run. The full timed run is demonstrated: 3/3 cubes delivered in 191.3–215.0 s (iclalversion4).
 
 ## Environment and technology
 
@@ -18,7 +35,7 @@ The workspace uses Ubuntu 22.04, ROS 2 Humble, Gazebo Fortress (`ign gazebo`), S
 | Oriented robot-footprint path checking | Verified in planning-only tests | [Phase 5H](reports/phase5h_narrow_passage_validation.md) |
 | Passage B crossing | Two-direction planning validation only; physical trial pending | [Phase 5H](reports/phase5h_narrow_passage_validation.md) |
 | Passage A crossing | Clearance remains unresolved under measured yaw uncertainty | [Phase 5H](reports/phase5h_narrow_passage_validation.md) |
-| Autonomous cube approach, pushing and three-cube timed run | Pending | [Roadmap](docs/ROADMAP_TR.md) |
+| Autonomous cube approach, pushing and three-cube timed run | Verified; 3/3 in 191.3 s and 215.0 s | iclalversion4 |
 
 The Phase 5F bounded navigation trial traveled approximately 0.335 m in Gazebo, returned Nav2 `SUCCEEDED`, and had about 0.0936 m relative ground-truth goal error; no cube moved. This does not validate full-arena or passage traversal. Phase 5H's 76 automated tests passed, but its passage checks were planning-only. The robot's current position to passage A's approach did not pass the required clearance check. See [known issues](docs/KNOWN_ISSUES.md).
 
@@ -94,4 +111,4 @@ python3 -m pytest -q src/competition_bringup/test
 - [GitHub checklist](docs/GITHUB_CHECKLIST.md)
 - [Repository preparation report](reports/github_repository_preparation.md)
 
-The next work is controlled passage-B validation, passage-A clearance resolution, camera-guided cube approach, pushing, and finally a timed three-cube run. These are [planned phases](docs/ROADMAP_TR.md), not completed functions.
+

@@ -68,6 +68,11 @@ def make_nodes(context):
              parameters=[{'use_sim_time':True}],output='screen'),
         Node(package='competition_bringup',executable='cube_tracking_diagnostics.py',
              parameters=[{'use_sim_time':True}],output='screen'),
+        Node(package='competition_bringup',executable='nav2_safety_supervisor.py',
+             parameters=[{'use_sim_time':True,'enable_motion':enabled,
+                          'enable_controlled_contact':LaunchConfiguration('enable_controlled_contact').perform(context) == 'true'}],
+             remappings=[('/nav2_cmd_vel', LaunchConfiguration('supervisor_command_topic'))],
+             output='screen'),
         Node(package='nav2_map_server',executable='map_server',name='map_server',
              parameters=[params,{'yaml_filename':map_yaml}],output='screen'),
         Node(package='nav2_amcl',executable='amcl',name='amcl',
@@ -75,13 +80,6 @@ def make_nodes(context):
         Node(package='competition_bringup',executable='initialize_amcl_pose.py',
              parameters=[{'use_sim_time':True}],output='screen'),
     ]
-    # The supervisor gates pre-push Nav2 motion. The pushing task
-    # (competition_task.launch.py) sets supervisor:=false and arbitrates
-    # /nav2_cmd_vel itself; cmd_vel_guard stays the final stage in both cases.
-    if LaunchConfiguration('supervisor').perform(context).lower() in ('true','1'):
-        nodes.append(Node(package='competition_bringup',executable='nav2_safety_supervisor.py',
-                          parameters=[{'use_sim_time':True,'enable_motion':enabled}],
-                          output='screen'))
     lifecycle = ['map_server','amcl']
     if navigation:
         nodes.extend([
@@ -100,7 +98,7 @@ def make_nodes(context):
                           'behavior_server','bt_navigator'])
     nodes.append(Node(package='nav2_lifecycle_manager',
                       executable='lifecycle_manager',name='lifecycle_manager_nav2',
-                      parameters=[{'use_sim_time':True,'autostart':True,'bond_timeout':20.0,
+                      parameters=[{'use_sim_time':True,'autostart':True,
                                    'node_names':lifecycle}],output='screen'))
     return nodes
 
@@ -120,8 +118,9 @@ def generate_launch_description():
         DeclareLaunchArgument('rviz',default_value='true'),
         DeclareLaunchArgument('use_sim_time',default_value='true'),
         DeclareLaunchArgument('enable_motion',default_value='false'),
+        DeclareLaunchArgument('enable_controlled_contact',default_value='false', choices=['true','false']),
+        DeclareLaunchArgument('supervisor_command_topic',default_value='/nav2_cmd_vel'),
         DeclareLaunchArgument('start_navigation',default_value='true'),
-        DeclareLaunchArgument('supervisor',default_value='true'),
         DeclareLaunchArgument('map',default_value=str(DEFAULT_MAP)),
         OpaqueFunction(function=preflight),
         OpaqueFunction(function=make_nodes),simulation,rviz,

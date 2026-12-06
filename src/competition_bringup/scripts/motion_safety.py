@@ -59,6 +59,8 @@ def swept_clearance(grid, scan, pose, linear, angular, horizon=.5):
         distance = math.copysign(travel * t, linear) if linear else 0.
         px = x + distance * math.cos(yaw + (a-yaw)/2)
         py = y + distance * math.sin(yaw + (a-yaw)/2)
+        px += .05*(math.cos(a)-math.cos(yaw))
+        py += .05*(math.sin(a)-math.sin(yaw))
         if not grid.safe(*grid.world_to_cell(px, py)):
             return False, 0., 'map_or_cube_exclusion'
         # Sample perimeter plus interior at every swept pose. The disk radius
@@ -126,6 +128,37 @@ def first_unsafe_path_point(grid, points):
             t = i/count
             xy = (start[0]*(1-t)+end[0]*t,
                   start[1]*(1-t)+end[1]*t)
-            if not grid.safe(*grid.world_to_cell(*xy)):
+            px += .05*(math.cos(a)-math.cos(yaw))
+        py += .05*(math.sin(a)-math.sin(yaw))
+        if not grid.safe(*grid.world_to_cell(*xy)):
                 return xy
     return None
+
+
+def payload_scan_clear(scan, pose, start, end, radius):
+    """Require measured free rays through the cube's expanded swept disk."""
+    count = max(1, math.ceil(math.dist(start, end)/.025))
+    if not scan.ranges or not (0 < scan.angle_increment < .025):
+        return False
+    for i in range(count+1):
+        x = start[0]+(end[0]-start[0])*i/count-pose[0]
+        y = start[1]+(end[1]-start[1])*i/count-pose[1]
+        distance = math.hypot(x,y)
+        heading = math.remainder(math.atan2(y,x)-pose[2], math.tau)
+        half_angle = math.pi if distance <= radius else math.asin(radius/distance)
+        first = math.floor((heading-half_angle-scan.angle_min)/scan.angle_increment)
+        last = math.ceil((heading+half_angle-scan.angle_min)/scan.angle_increment)
+        if first < 0 or last >= len(scan.ranges) or distance <= radius:
+            if (len(scan.ranges)-1)*scan.angle_increment < math.tau-.015:
+                return False
+            first, last = 0, len(scan.ranges)-1
+        for j in range(first,last+1):
+            delta = math.remainder(scan.angle_min+j*scan.angle_increment-heading,math.tau)
+            if abs(delta) > half_angle+scan.angle_increment:
+                continue
+            chord = radius**2-(distance*math.sin(delta))**2
+            range_needed = distance*math.cos(delta)+math.sqrt(max(0.,chord))
+            value = scan.ranges[j]
+            if math.isnan(value) or min(value,scan.range_max) < max(scan.range_min,range_needed):
+                return False
+    return True

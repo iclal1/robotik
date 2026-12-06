@@ -1,3 +1,14 @@
+# Arşiv: hızlandırma denemeleri notları (5 Aralık 2026)
+
+> **Bu branch sadece inceleme içindir.** Resmî (teslim) sürüm, iclalversion4 (191–215 s), [`main`](https://github.com/iclal1/robotik/tree/main) branch'indedir.
+
+- `alternatif_iclal/NOTLAR.md`: iclalversion1–7 denemelerinin ölçüm sonuçları ve hangi değişikliğin ne kazandırdığı.
+- `alternatif_iclal/scripts`, `alternatif_iclal/launch`: o denemelerin dosyaları. **Tek başına çalışmazlar**, çünkü görev zincirinin geri kalanı bu branch'te yok. Çalışan hâlleri `main` ve `arsiv-denemeler-4-5aralik` branch'lerinde.
+- `src/`: ilk çalışan sürümle (28 Kasım 2026, 262–283 s) aynı.
+- `deneme_araclari/`: ilk sürüm için kullanılan test ve ölçüm betikleri.
+
+---
+
 # Autonomous Cube Pushing Robot — ROS 2 Robotics Competition
 
 Work in progress for a university robotics competition. This project develops a simulated differential-drive robot intended to navigate an arena and push three colored cubes into matching target zones within an eight-minute autonomous run. Autonomous cube delivery and the full timed run have **not** been demonstrated.

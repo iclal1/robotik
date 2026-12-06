@@ -4,7 +4,7 @@
 
 ![Gazebo arenası](docs/phase2_gazebo_final.png)
 
-> **Bu sayfa (`main`) teslim sürümüdür.** Aşağıdaki üç komut onu çalıştırır.
+> **Bu sayfa (`main`) projenin resmî (teslim) sürümüdür:** iclalversion4, 5 Aralık 2026. Aşağıdaki komutlar onu çalıştırır.
 > Diğer sürümler için: [Tüm sürümler](#tüm-sürümler-ve-nasıl-çalıştırılır).
 
 ---
@@ -45,11 +45,11 @@ WSL'de en garantisi PowerShell'de `wsl --shutdown` çalıştırıp Ubuntu'yu yen
 
 ## Sonuçlar
 
-| Koşu | Sonuç | Süre |
+| Tarih | Sonuç | Süre |
 |---|---|---|
-| 1 | 3 / 3 | **191,3 s** |
-| 2 | 3 / 3 | **215,0 s** |
-| 3 | 2 / 3 (mavi 2. segmentte güvenlik durdurması, atlandı) | 165,7 s |
+| 5 Aralık 2026 | 3 / 3 | **191,3 s** |
+| 5 Aralık 2026 | 3 / 3 | **215,0 s** |
+| 6 Aralık 2026 | 2 / 3 (mavi 2. segmentte güvenlik durdurması, atlandı) | 165,7 s |
 
 Sınır 480 s. Süreler simülasyon zamanıdır.
 
@@ -57,24 +57,24 @@ Sınır 480 s. Süreler simülasyon zamanıdır.
 
 ## Tüm sürümler ve nasıl çalıştırılır
 
-| Sürüm | Branch | Süre | Komut |
-|---|---|---|---|
-| **Hızlı sürüm (teslim)** | `main` | 191–215 s | `ros2 launch competition_bringup hizli_gorev.launch.py` |
-| **Resmî ilk sürüm** | `resmi-surum-262s` | 262–283 s | `ros2 launch competition_bringup competition_task.launch.py` |
-| Tüm denemelerin arşivi | `arsiv-tum-denemeler` | – | sadece inceleme için |
-| Hızlandırma notları | `arsiv-kaan-notlari` | – | sadece inceleme için |
+| Sürüm | Tarih | Süre | Branch | Komut |
+|---|---|---|---|---|
+| **Resmî sürüm (teslim), iclalversion4** | 5 Aralık 2026 | **191–215 s** | `main` | `ros2 launch competition_bringup hizli_gorev.launch.py` |
+| İlk çalışan sürüm, cube_pusher | 28 Kasım 2026 | 262–283 s | `ilk-surum-262-283sn-28kasim` | `ros2 launch competition_bringup competition_task.launch.py` |
+| Tüm görev denemeleri (chatgpt v8–v16, iclalversion1–10) | 4–5 Aralık 2026 | 3/3 olanlar 191–226 s | `arsiv-denemeler-4-5aralik` | sadece inceleme için |
+| Hızlandırma ölçüm notları | 5 Aralık 2026 | – | `arsiv-hizlandirma-notlari-5aralik` | sadece inceleme için |
 
-Başka bir sürümü indirip çalıştırmak (örnek: resmî sürüm):
+Başka bir sürümü indirip çalıştırmak (örnek: ilk sürüm):
 
 ```bash
-git clone -b resmi-surum-262s https://github.com/iclal1/robotik.git robotik_resmi
-cd robotik_resmi
+git clone -b ilk-surum-262-283sn-28kasim https://github.com/iclal1/robotik.git robotik_ilk
+cd robotik_ilk
 source /opt/ros/humble/setup.bash
 colcon build --symlink-install && source install/setup.bash
 ros2 launch competition_bringup competition_task.launch.py
 ```
 
-Etiketler: `v2.0-191sn` = hızlı sürüm, `v1.0-263sn` = resmî ilk sürüm.
+Etiketler: `v2.0-191sn` = resmî (teslim) sürüm, `v1.0-263sn` = ilk çalışan sürüm.
 
 ---
 

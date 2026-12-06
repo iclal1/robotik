@@ -1,4 +1,4 @@
-"""Teslim gorevi: hizli surum (iclalversion4). Gazebo ve RViz varsayilan olarak acik.
+"""Teslim gorevi: hizli surum (iclalversion13). Gazebo ve RViz varsayilan olarak acik.
 
     ros2 launch competition_bringup hizli_gorev.launch.py
     ros2 launch competition_bringup hizli_gorev.launch.py gui:=false rviz:=false
@@ -15,7 +15,7 @@ from launch.substitutions import LaunchConfiguration
 def generate_launch_description():
     share = Path(get_package_share_directory('competition_bringup'))
     task = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(str(share / 'launch/competition_task_iclalversion4.launch.py')),
+        PythonLaunchDescriptionSource(str(share / 'launch/competition_task_iclalversion13.launch.py')),
         launch_arguments={'gui': LaunchConfiguration('gui'),
                           'rviz': LaunchConfiguration('rviz')}.items())
     return LaunchDescription([

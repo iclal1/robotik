@@ -46,6 +46,11 @@ install(PROGRAMS
   scripts/push_routes.py
   scripts/save_autonomous_map.py
   scripts/save_mapping_session.py
+  scripts/iclalversion6.py
+  scripts/iclalversion7.py
+  scripts/iclalversion11.py
+  scripts/iclalversion12.py
+  scripts/iclalversion13.py
   DESTINATION lib/${PROJECT_NAME})
 
 ament_package()

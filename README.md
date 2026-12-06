@@ -4,7 +4,7 @@
 
 ![Gazebo arenası](docs/phase2_gazebo_final.png)
 
-> **Bu sayfa (`main`) projenin resmî (teslim) sürümüdür:** iclalversion4, 5 Aralık 2026. Aşağıdaki komutlar onu çalıştırır.
+> **Bu sayfa (`main`) projenin resmî (teslim) sürümüdür:** iclalversion13, 6 Aralık 2026. Aşağıdaki komutlar onu çalıştırır.
 > Diğer sürümler için: [Tüm sürümler](#tüm-sürümler-ve-nasıl-çalıştırılır).
 
 ---
@@ -45,13 +45,32 @@ WSL'de en garantisi PowerShell'de `wsl --shutdown` çalıştırıp Ubuntu'yu yen
 
 ## Sonuçlar
 
-| Tarih | Sonuç | Süre |
-|---|---|---|
-| 5 Aralık 2026 | 3 / 3 | **191,3 s** |
-| 5 Aralık 2026 | 3 / 3 | **215,0 s** |
-| 6 Aralık 2026 | 2 / 3 (mavi 2. segmentte güvenlik durdurması, atlandı) | 165,7 s |
+**iclalversion13** (6 Aralık 2026), aynı bilgisayarda art arda yapılan 6 koşu:
 
-Sınır 480 s. Süreler simülasyon zamanıdır.
+| Koşu | Sonuç | Süre |
+|---|---|---|
+| 1 (Gazebo penceresi açık) | 3 / 3 | 207,8 s |
+| 2 | 3 / 3 | 196,4 s |
+| 3 | 2 / 3 (mavi köşede atlandı) | – |
+| 4 | 3 / 3 | 190,3 s |
+| 5 | 3 / 3 | **184,3 s** |
+| 6 | 3 / 3 | 195,2 s |
+
+**6 koşuda 5 tam başarı**, başarılı koşuların ortalaması 194,8 s. Sınır 480 s; süreler simülasyon zamanıdır.
+
+Karşılaştırma: bir önceki sürüm iclalversion4, 5 Aralık'ta 191,3 s ve 215,0 s ile iki kez 3/3 yaptı; 6 Aralık'taki 5 tekrarın hiçbirinde 3/3 yapamadı (her seferinde en az bir küp atlandı).
+
+### Güvenilirlik düzeltmeleri (iclalversion11–13)
+iclalversion4'ün hızları korunarak, tekrar koşularında görülen dört atlama nedeni giderildi:
+
+| Sorun | Düzeltme |
+|---|---|
+| Köşede itme öncesi hizalama 4–16 mm tolerans dışı → küp atlanıyordu | Köşe toleransı 6,5 cm; başarısızlıkta robot gözlem noktasına dönüp yeniden planlıyor (iclalversion6/7 + 12) |
+| İtme durdu, küp hiç kıpırdamadı → ilk denemede atlanıyordu | Ölçülen küp konumundan bir kez yeniden yanaşma (iclalversion11) |
+| Mavi son segmentte B duvarı ucunda dönerken takılma | Kırmızıya 5 Aralık'ta uygulanan çözüm maviye de uygulandı: 2. segment 10 cm daha doğuda bitiyor, dönüşten önce küpün 0,50 m arkasına düz gidiliyor (iclalversion13) |
+| Teslim edilmiş küplerin kamera görüntüsü engel sanılıyordu | Teslim edilmiş küpler kayıtlı konum + LiDAR ile korunuyor (iclalversion7) |
+
+Bilinen kalan risk: mavi köşede planlayıcının bulduğu boşluk birkaç mm; 6 koşudan birinde bu nedenle mavi atlandı.
 
 ---
 
@@ -59,7 +78,8 @@ Sınır 480 s. Süreler simülasyon zamanıdır.
 
 | Sürüm | Tarih | Süre | Branch | Komut |
 |---|---|---|---|---|
-| **Resmî sürüm (teslim), iclalversion4** | 5 Aralık 2026 | **191–215 s** | `main` | `ros2 launch competition_bringup hizli_gorev.launch.py` |
+| **Resmî sürüm (teslim), iclalversion13** | 6 Aralık 2026 | **184–208 s** (6 koşuda 5 × 3/3) | `main` | `ros2 launch competition_bringup hizli_gorev.launch.py` |
+| Önceki hızlı sürüm, iclalversion4 | 5 Aralık 2026 | 191–215 s (tekrarlarda küp atlıyor) | `main` | `ros2 launch competition_bringup competition_task_iclalversion4.launch.py` |
 | İlk çalışan sürüm, cube_pusher | 28 Kasım 2026 | 262–283 s | `ilk-surum-262-283sn-28kasim` | `ros2 launch competition_bringup competition_task.launch.py` |
 | Tüm görev denemeleri (chatgpt v8–v16, iclalversion1–10) | 4–5 Aralık 2026 | 3/3 olanlar 191–226 s | `arsiv-denemeler-4-5aralik` | sadece inceleme için |
 | Hızlandırma ölçüm notları | 5 Aralık 2026 | – | `arsiv-hizlandirma-notlari-5aralik` | sadece inceleme için |
@@ -74,7 +94,7 @@ colcon build --symlink-install && source install/setup.bash
 ros2 launch competition_bringup competition_task.launch.py
 ```
 
-Etiketler: `v2.0-191sn` = resmî (teslim) sürüm, `v1.0-263sn` = ilk çalışan sürüm.
+Etiketler: `v3.0-iclalversion13` = resmî (teslim) sürüm, `v2.0-191sn` = iclalversion4, `v1.0-263sn` = ilk çalışan sürüm.
 
 ---
 
@@ -89,7 +109,7 @@ flowchart LR
     S --> L[AMCL + map_server<br/>kayıtlı SLAM haritası]
     S --> D[cube_detector<br/>RGB küp tespiti]
     L --> N[Nav2<br/>Navfn + Regulated Pure Pursuit]
-    D --> M[Görev düğümü<br/>iclalversion4]
+    D --> M[Görev düğümü<br/>iclalversion13]
     L --> M
     N <--> M
     M --> G[cmd_vel_guard<br/>güvenlik katmanı]
@@ -113,12 +133,12 @@ src/
 ├── competition_bringup/
 │   ├── launch/
 │   │   ├── hizli_gorev.launch.py                    ← görevi başlatan komut
-│   │   ├── competition_task_iclalversion4.launch.py ← görevin asıl launch dosyası
+│   │   ├── competition_task_iclalversion13.launch.py ← görevin asıl launch dosyası
 │   │   ├── competition.launch.py                    ← arena + sensör köprüleri
 │   │   ├── competition_mapping.launch.py            ← SLAM ile harita çıkarma
 │   │   └── competition_nav2.launch.py               ← kayıtlı harita + Nav2
 │   ├── scripts/
-│   │   ├── iclalversion4.py                         ← görev düğümü
+│   │   ├── iclalversion13.py                        ← görev düğümü
 │   │   ├── cube_detector_competition_final_v4.py    ← RGB küp tespiti
 │   │   └── …                                        ← görev zinciri ve temel modüller
 │   └── config/                                      ← Nav2, köprü ve harita ayarları
@@ -128,8 +148,8 @@ maps/                                                ← SLAM ile çıkarılan h
 docs/                                                ← kurulum, çalıştırma ve mimari notları
 ```
 
-**Görev zinciri.** `iclalversion4.py` önceki sürümlerin üzerine kuruludur; her halka bir öncekini içe aktarır:
-`cube_pusher_competition_final_v3 → v6` → `cube_pusher_chatgpt_v8 → v16` → `iclalversion → iclalversion4`.
+**Görev zinciri.** `iclalversion13.py` önceki sürümlerin üzerine kuruludur; her halka bir öncekini içe aktarır:
+`cube_pusher_competition_final_v3 → v6` → `cube_pusher_chatgpt_v8 → v16` → `iclalversion → iclalversion4` → `iclalversion6 → 7` → `iclalversion11 → 13`.
 Bu dosyaların hepsi görevin çalışması için gereklidir.
 
 ### Diğer modlar

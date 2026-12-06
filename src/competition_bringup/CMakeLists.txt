@@ -51,6 +51,9 @@ install(PROGRAMS
   scripts/iclalversion11.py
   scripts/iclalversion12.py
   scripts/iclalversion13.py
+  scripts/iclalversion14.py
+  scripts/iclalversion15.py
+  scripts/iclalversion16.py
   DESTINATION lib/${PROJECT_NAME})
 
 ament_package()

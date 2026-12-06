@@ -79,3 +79,16 @@ python3 -m pytest -q src/competition_bringup/test
 - [Repository preparation report](reports/github_repository_preparation.md)
 
 The next work is controlled passage-B validation, passage-A clearance resolution, camera-guided cube approach, pushing, and finally a timed three-cube run. These are [planned phases](docs/ROADMAP_TR.md), not completed functions.
+
+## Branch `iclal-v4-191s`: hızlandırılmış sürüm (iclalversion4)
+Bu branch'te `src/` klasörü İclal'in tam paketidir
+(cube_pusher_competition_final_v3–v6 → cube_pusher_chatgpt_v8–v16 → iclalversion1–10).
+Rapor ve sunumda anlatılan sürüm **iclalversion4**: 3/3 küp, **191,3 s – 215,0 s**.
+
+Ortam: Ubuntu 22.04 + ROS 2 Humble + Gazebo Fortress
+```bash
+source /opt/ros/humble/setup.bash
+colcon build --symlink-install
+source install/setup.bash
+ros2 launch competition_bringup competition_task_iclalversion4.launch.py gui:=true rviz:=true
+```

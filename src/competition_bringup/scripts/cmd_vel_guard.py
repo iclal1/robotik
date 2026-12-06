@@ -29,6 +29,9 @@ class CmdVelGuard(Node):
         self.last_command = Twist()
         self.last_received = None
         self.timed_out = False
+        self.ready_pub = self.create_publisher(Bool, '/competition/guard_ready', qos)
+        self.create_timer(.1, lambda: self.ready_pub.publish(Bool(data=not self.emergency_stop)),
+                          clock=Clock(clock_type=ClockType.STEADY_TIME))
         self.timer = self.create_timer(1.0 / 30.0, self.send,
                                        clock=Clock(clock_type=ClockType.STEADY_TIME))
         self.publisher.publish(Twist())

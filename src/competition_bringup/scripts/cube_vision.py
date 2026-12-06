@@ -57,6 +57,7 @@ def detect_cube_candidates(image, fx, cx, min_area=240, min_side=16):
             bottom = float(np.percentile(bottoms, 90)) if bottoms else float(y+h-1)
             results.append({
                 'color': color, 'bbox': [x, y, w, h],
+                'outline': cv2.approxPolyDP(contour, 1.5, True).reshape(-1, 2).tolist(),
                 'bearing_rad': math.atan2(x + .5*w - cx, fx),
                 'area_px': float(area), 'partial_view': clipped or not regular,
                 'requires_track': not clipped and not regular,

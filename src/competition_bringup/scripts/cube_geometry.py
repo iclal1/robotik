@@ -1,5 +1,6 @@
 """Calibrated monocular geometry for grounded 0.18 m competition cubes."""
 import math
+from itertools import combinations
 
 import cv2
 import numpy as np
@@ -89,6 +90,148 @@ def project_point(point, calibration, rotation, translation):
         optical.reshape(1, 1, 3), np.zeros(3), np.zeros(3),
         calibration['k'], calibration['d'])
     return pixels[0, 0]
+
+
+def side_crop_bounds(candidate, calibration, rotation, translation):
+    """Bound range from the visible part of a calibrated vertical edge.
+
+    For an upright cube the endpoints differ by 18 cm in Z. Require the
+    ground and top rays to reconstruct the same XY within pixel/model error.
+    A floor patch or a crop without this edge supplies no clearance.
+    """
+    outline = np.asarray(candidate.get('outline', []))
+    if len(outline) < 3:
+        return None
+    width, height = calibration['width'], calibration['height']
+    x, y, w, h = candidate['bbox']
+    if y <= 1 or y+h >= height-1 or (x > 1 and x+w < width-1):
+        return None
+    contour = outline.astype(np.float32)
+    # Fit the visible portion of a vertical corner. Pitch draws bottom
+    # pixels inward, so its top endpoint can lie beyond a side of the image.
+    for bottom in outline:
+        if not 2 < bottom[0] < width-3 or bottom[1] < y+.50*h:
+            continue
+        ground = plane_intersection(*bottom, 0., calibration, rotation, translation)
+        if ground is None:
+            continue
+        upper = project_point(ground + [0.,0.,CUBE_SIZE_M], calibration, rotation, translation)
+        if upper is None:
+            continue
+        visible, top, foot = cv2.clipLine((0,0,width,height),
+                                          tuple(np.rint(upper).astype(int)),tuple(bottom))
+        if not visible or foot[1]-top[1] < 35:
+            continue
+        if min(np.linalg.norm(vertex-top) for vertex in outline) > 5:
+            continue
+        samples = [tuple(np.asarray(top)+t*(bottom-top)) for t in np.linspace(.1,.9,9)]
+        if sum(abs(cv2.pointPolygonTest(contour, xy, True)) <= 3 for xy in samples) < 7:
+            continue
+        estimates = []
+        for v in (-2, 2):
+            for dz in (-.005, .005):
+                for pitch in (-.005, .005):
+                    point = plane_intersection(bottom[0], bottom[1]+v, 0., calibration,
+                                               _pitch_rotation(pitch) @ rotation,
+                                               translation+[0.,0.,dz])
+                    if point is None:
+                        return None
+                    estimates.append(np.linalg.norm(point[:2]))
+        return [max(0., min(estimates)-CUBE_RADIUS_M-.03),
+                max(estimates)+CUBE_RADIUS_M+.03]
+    return None
+
+
+def estimate_clipped_top(candidate, calibration, rotation, translation):
+    """Measure a grounded cube from a complete 18 cm rear top edge.
+
+    A bottom crop removes the ground ray. The two upper corners still define
+    rays to a horizontal edge. Scale their intersection with a parallel plane
+    to the known edge length, then verify height and the projected silhouette.
+    """
+    outline = np.asarray(candidate.get('outline', []), dtype=np.float64)
+    width, height = calibration['width'], calibration['height']
+    if not 4 <= len(outline) <= 32 or candidate['bbox'][1]+candidate['bbox'][3] < height-1:
+        return None
+    best = None
+    solutions = []
+    # Rasterization can split a long straight top edge into two contour
+    # segments. Evaluate all upper endpoint pairs against the complete hull.
+    for a, b in combinations(outline, 2):
+        if (min(a[0], b[0]) < 3 or max(a[0], b[0]) > width-4 or
+                max(a[1], b[1]) > candidate['bbox'][1]+135 or
+                abs(b[0]-a[0]) < 70):
+            continue
+        # Integer corner rows are coarse near the top-plane horizon.
+        # Bound the fit over one pixel of edge slope quantization.
+        for dy in (0., -.5, .5, -1., 1.):
+            shifted = b + [0., dy]
+            rays = [plane_intersection(*pixel, CUBE_SIZE_M, calibration, rotation,
+                                       translation) for pixel in (a, shifted)]
+            if any(r is None for r in rays):
+                continue
+            scale = CUBE_SIZE_M / max(np.linalg.norm(rays[1]-rays[0]), 1e-9)
+            corners = translation + scale*(np.array(rays)-translation)
+            if abs(corners[0, 2]-CUBE_SIZE_M) > .004:
+                continue
+            edge = corners[1, :2]-corners[0, :2]
+            if abs(edge[1]) < .70*CUBE_SIZE_M:
+                continue
+            inward = np.array([-edge[1], edge[0]])
+            middle = corners[:, :2].mean(axis=0)
+            if np.dot(inward, translation[:2]-middle) < 0:
+                inward *= -1
+            # The front top edge supplies a longer image measurement
+            # when both of its endpoints are visible in a bottom crop.
+            for edge_offset in (inward, -inward):
+                center = middle + edge_offset/2
+                if not .27 < center[0] < .64 or abs(center[1]) > .18:
+                    continue
+                # Clip all twelve cuboid edges to the optical near plane before
+                # forming the visible convex hull, including when the blade touches.
+                rect = np.vstack((corners[:, :2], corners[::-1, :2]+edge_offset))
+                vertices = np.vstack([np.column_stack((rect, np.full(4,z)))
+                                      for z in (0., CUBE_SIZE_M)])
+                optical = (vertices-translation) @ rotation
+                clipped = list(optical[optical[:, 2] >= .05])
+                for j, k in ((0,1),(1,2),(2,3),(3,0),(4,5),(5,6),(6,7),(7,4),
+                             (0,4),(1,5),(2,6),(3,7)):
+                    v, w = optical[j], optical[k]
+                    if (v[2] < .05) != (w[2] < .05):
+                        clipped.append(v + (.05-v[2])/(w[2]-v[2])*(w-v))
+                if len(clipped) < 3:
+                    continue
+                pixels = cv2.projectPoints(np.asarray(clipped), np.zeros(3), np.zeros(3),
+                                           calibration['k'], calibration['d'])[0]
+                hull = cv2.convexHull(pixels.astype(np.float32))
+                frame = np.float32([[0,0],[width-1,0],[width-1,height-1],[0,height-1]])
+                area, visible = cv2.intersectConvexConvex(hull, frame)
+                if visible is None or area <= 0:
+                    continue
+                match, _ = cv2.intersectConvexConvex(visible, cv2.convexHull(outline.astype(np.float32)))
+                observed = candidate['area_px']
+                score = min(match, observed) / max(area+observed-min(match,observed), 1.)
+                if score >= .92:
+                    solutions.append(center)
+                    if best is None or score > best[0]:
+                        best = score, center
+    if best is None:
+        return None
+    score, center = best
+    # Includes corner pixel error, the allowed height discrepancy and pose
+    # error. Require an associated fully ranged track before using a crop.
+    spread = max(np.linalg.norm(point-center) for point in solutions)
+    if spread > .018:
+        return None
+    uncertainty = .025 + spread
+    distance = float(np.linalg.norm(center))
+    surface = distance-CUBE_RADIUS_M
+    return dict(valid=True, contact_edge=True, geometry_confidence=score,
+                center_position_base_m=center.tolist(), center_range_m=distance,
+                bearing_base_rad=math.atan2(center[1], center[0]),
+                position_uncertainty_m=uncertainty, surface_range_m=surface,
+                surface_range_bounds_m=[surface-uncertainty, distance+uncertainty],
+                clearance_lower_bound_m=max(0., surface-uncertainty-ROBOT_RADIUS_M-SAFETY_MARGIN_M))
 
 
 def estimate_cube(candidate, calibration, rotation, translation):

@@ -1,3 +1,35 @@
+# Arşiv: tüm görev denemeleri (4–5 Aralık 2026)
+
+> **Bu branch sadece inceleme içindir.** Resmî (teslim) sürüm, iclalversion4 (191–215 s), [`main`](https://github.com/iclal1/robotik/tree/main) branch'indedir.
+
+`main` sadeleştirilmeden önceki paketin tam hâlidir. Görev düğümünün bütün ara sürümleri ve launch dosyaları burada durur.
+
+| Sürüm | Tarih | Sonuç |
+|---|---|---|
+| iclalversion (orijinal) | 5 Aralık 2026 | 1/3 |
+| iclalversion1 | 5 Aralık 2026 | 1/3 |
+| iclalversion2 | 5 Aralık 2026 | 3/3, 226,4 s |
+| iclalversion3b | 5 Aralık 2026 | 3/3, 213,2 s |
+| **iclalversion4** | 5 Aralık 2026 | **3/3, 191,3 s ve 215,0 s** → `main` |
+| iclalversion5 | 5 Aralık 2026 | başarısız (köşede kilitlendi) |
+| iclalversion6 / 6b / 6c | 5 Aralık 2026 | 2/3, 2/3, 3/3 205,4 s |
+| iclalversion7 | 5 Aralık 2026 | 3/3, 204,4 s |
+| iclalversion8 | 5 Aralık 2026 | 3/3, 213,4 s |
+| iclalversion9 | 5 Aralık 2026 | 2/3 |
+| iclalversion10 | 5 Aralık 2026 | test edilmedi |
+
+Herhangi bir sürümü çalıştırmak için launch adındaki numarayı değiştirmek yeterli (örnek: iclalversion7):
+
+```bash
+git clone -b arsiv-denemeler-4-5aralik https://github.com/iclal1/robotik.git robotik_arsiv
+cd robotik_arsiv
+source /opt/ros/humble/setup.bash
+colcon build --symlink-install && source install/setup.bash
+ros2 launch competition_bringup competition_task_iclalversion7.launch.py gui:=true rviz:=true
+```
+
+---
+
 # Autonomous Cube Pushing Robot — ROS 2 Robotics Competition
 
 Work in progress for a university robotics competition. This project develops a simulated differential-drive robot intended to navigate an arena and push three colored cubes into matching target zones within an eight-minute autonomous run. Autonomous cube delivery and the full timed run have **not** been demonstrated.

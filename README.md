@@ -69,6 +69,9 @@ Aynı gün aynı koşullarda önceki sürümler:
 | iclalversion14 | 4 / 5 | 188–236 s |
 | iclalversion15 | 5 / 6 | 184–215 s |
 | **iclalversion16** | **6 / 6** | **200–233 s** |
+| iclalversion17 (16 + yüklü itme 0,25 m/s, geri çekilme 0,30 m/s) | 6 / 6 | 194–245 s (ortanca 204 s) |
+
+Aynı mavi köşe çözümünü kullanan sürümlerin (16, 17 ve aynı davranıştaki 18) toplamı: **18 koşuda 17 tam başarı**. Tek başarısız koşuda kırmızı bir kez küpün dibinde takılıp atlandı.
 
 ### Güvenilirlik düzeltmeleri (iclalversion11–16)
 iclalversion4'ün hızları korunarak tekrar koşularında görülen atlama nedenleri giderildi:
@@ -91,6 +94,7 @@ Bedeli: mavinin fazladan bir itmesi, ortalama ~20 s.
 | Sürüm | Tarih | Süre | Branch | Komut |
 |---|---|---|---|---|
 | **Resmî sürüm (teslim), iclalversion16** | 6 Aralık 2026 | **200–233 s** (6 koşuda 6 × 3/3) | `main` | `ros2 launch competition_bringup hizli_gorev.launch.py` |
+| iclalversion17 (tipik koşularda ~6 s daha hızlı) | 7 Aralık 2026 | 194–245 s (6 koşuda 6 × 3/3) | `main` | `ros2 launch competition_bringup competition_task_iclalversion17.launch.py gui:=true` |
 | iclalversion13 (daha hızlı, mavi köşede ara sıra atlıyor) | 6 Aralık 2026 | 184–208 s (7 koşuda 5 × 3/3) | `main` | `ros2 launch competition_bringup competition_task_iclalversion13.launch.py` |
 | Önceki hızlı sürüm, iclalversion4 | 5 Aralık 2026 | 191–215 s (tekrarlarda küp atlıyor) | `main` | `ros2 launch competition_bringup competition_task_iclalversion4.launch.py` |
 | İlk çalışan sürüm, cube_pusher | 28 Kasım 2026 | 262–283 s | `ilk-surum-262-283sn-28kasim` | `ros2 launch competition_bringup competition_task.launch.py` |

@@ -12,7 +12,6 @@ install(PROGRAMS
   scripts/cube_detector.py
   scripts/cube_detector_competition_final_v4.py
   scripts/cube_geometry.py
-  scripts/cube_pusher.py
   scripts/cube_pusher_chatgpt_v10.py
   scripts/cube_pusher_chatgpt_v11.py
   scripts/cube_pusher_chatgpt_v12.py

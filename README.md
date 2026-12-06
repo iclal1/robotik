@@ -4,34 +4,77 @@
 
 ![Gazebo arenası](docs/phase2_gazebo_final.png)
 
-| | |
-|---|---|
-| **Sonuç** | 3 / 3 küp hedefte |
-| **Süre** | **191,3 s** ve **215,0 s** (iki tam koşu, sınır 480 s) |
-| **Ortam** | Ubuntu 22.04 · ROS 2 Humble · Gazebo Fortress |
-| **Görev sürümü** | `iclalversion4` |
+> **Bu sayfa (`main`) teslim sürümüdür.** Aşağıdaki üç komut onu çalıştırır.
+> Diğer sürümler için: [Tüm sürümler](#tüm-sürümler-ve-nasıl-çalıştırılır).
 
 ---
 
-## Hızlı başlangıç
+## Çalıştırma
+
+Ortam: **Ubuntu 22.04 · ROS 2 Humble · Gazebo Fortress**
 
 ```bash
-# 1) Kurulum (ROS 2 Humble + Gazebo Fortress + bağımlılıklar), sadece ilk sefer
+# 0) Sadece ilk sefer: ROS 2 Humble, Gazebo Fortress ve bağımlılıkları kurar
 ./install.sh
 
-# 2) Derleme
+# 1) Derle (reponun kök klasöründe)
 source /opt/ros/humble/setup.bash
 colcon build --symlink-install
 source install/setup.bash
 
-# 3) Yarışma görevi
-ros2 launch competition_bringup competition_task_iclalversion4.launch.py gui:=true rviz:=true
+# 2) Görevi başlat (Gazebo ve RViz pencereleri açılır)
+ros2 launch competition_bringup hizli_gorev.launch.py
 ```
 
-`gui:=true` Gazebo penceresini, `rviz:=true` RViz'i açar. Önceki koşudan açık kalan süreçler varsa önce şunu çalıştırın:
-`pkill -f "ign gazebo"; pkill -f ros2; pkill -f rviz2`
+Görev bitince terminalde `x/3 RGB delivery checks passed in … simulated seconds` satırı çıkar.
 
-Görev bitince terminalde `3/3` ve toplam süre yazar.
+Pencereler olmadan (daha hızlı simülasyon) çalıştırmak için:
+`ros2 launch competition_bringup hizli_gorev.launch.py gui:=false rviz:=false`
+
+### Takılırsa
+Önceki koşudan kalan süreçler ya da ROS kilit dosyaları yeni koşunun başlamasını engelleyebilir. Belirtisi: görev `Waiting for Nav2…` satırında kalır ya da `RTPS_TRANSPORT_SHM Error` görünür. Çözüm:
+
+```bash
+pkill -f "ign gazebo"; pkill -f ros2; pkill -f rviz2
+rm -f /dev/shm/fastrtps_* /dev/shm/sem.fastrtps_*
+```
+
+WSL'de en garantisi PowerShell'de `wsl --shutdown` çalıştırıp Ubuntu'yu yeniden açmaktır.
+
+---
+
+## Sonuçlar
+
+| Koşu | Sonuç | Süre |
+|---|---|---|
+| 1 | 3 / 3 | **191,3 s** |
+| 2 | 3 / 3 | **215,0 s** |
+| 3 | 2 / 3 (mavi 2. segmentte güvenlik durdurması, atlandı) | 165,7 s |
+
+Sınır 480 s. Süreler simülasyon zamanıdır.
+
+---
+
+## Tüm sürümler ve nasıl çalıştırılır
+
+| Sürüm | Branch | Süre | Komut |
+|---|---|---|---|
+| **Hızlı sürüm (teslim)** | `main` | 191–215 s | `ros2 launch competition_bringup hizli_gorev.launch.py` |
+| **Resmî ilk sürüm** | `resmi-surum-262s` | 262–283 s | `ros2 launch competition_bringup competition_task.launch.py` |
+| Tüm denemelerin arşivi | `arsiv-tum-denemeler` | – | sadece inceleme için |
+| Hızlandırma notları | `arsiv-kaan-notlari` | – | sadece inceleme için |
+
+Başka bir sürümü indirip çalıştırmak (örnek: resmî sürüm):
+
+```bash
+git clone -b resmi-surum-262s https://github.com/iclal1/robotik.git robotik_resmi
+cd robotik_resmi
+source /opt/ros/humble/setup.bash
+colcon build --symlink-install && source install/setup.bash
+ros2 launch competition_bringup competition_task.launch.py
+```
+
+Etiketler: `v2.0-191sn` = hızlı sürüm, `v1.0-263sn` = resmî ilk sürüm.
 
 ---
 
@@ -67,30 +110,29 @@ flowchart LR
 
 ```
 src/
-├── competition_bringup/          # launch, config, görev ve algı düğümleri
+├── competition_bringup/
 │   ├── launch/
-│   │   ├── competition_task_iclalversion4.launch.py   ← yarışma görevi
-│   │   ├── competition.launch.py                      ← arena + sensör köprüleri
-│   │   ├── competition_mapping.launch.py              ← SLAM ile harita çıkarma
-│   │   └── competition_nav2.launch.py                 ← kayıtlı harita + Nav2
+│   │   ├── hizli_gorev.launch.py                    ← görevi başlatan komut
+│   │   ├── competition_task_iclalversion4.launch.py ← görevin asıl launch dosyası
+│   │   ├── competition.launch.py                    ← arena + sensör köprüleri
+│   │   ├── competition_mapping.launch.py            ← SLAM ile harita çıkarma
+│   │   └── competition_nav2.launch.py               ← kayıtlı harita + Nav2
 │   ├── scripts/
-│   │   ├── iclalversion4.py                ← görev düğümü (giriş noktası)
-│   │   ├── cube_detector_competition_final_v4.py
-│   │   └── …                               ← görev zinciri ve temel modüller
-│   └── config/                             ← Nav2, köprü ve harita ayarları
-├── competition_robot_description/  # robot URDF/xacro
-└── competition_simulation/         # arena dünyası
-maps/                               # SLAM ile çıkarılan haritalar
-docs/                               # kurulum, çalıştırma ve mimari notları
+│   │   ├── iclalversion4.py                         ← görev düğümü
+│   │   ├── cube_detector_competition_final_v4.py    ← RGB küp tespiti
+│   │   └── …                                        ← görev zinciri ve temel modüller
+│   └── config/                                      ← Nav2, köprü ve harita ayarları
+├── competition_robot_description/                   ← robot URDF/xacro
+└── competition_simulation/                          ← arena dünyası
+maps/                                                ← SLAM ile çıkarılan haritalar
+docs/                                                ← kurulum, çalıştırma ve mimari notları
 ```
 
-**Görev zinciri.** `iclalversion4.py` önceki sürümlerin üzerine kuruludur ve her halka bir öncekini içe aktarır:
+**Görev zinciri.** `iclalversion4.py` önceki sürümlerin üzerine kuruludur; her halka bir öncekini içe aktarır:
 `cube_pusher_competition_final_v3 → v6` → `cube_pusher_chatgpt_v8 → v16` → `iclalversion → iclalversion4`.
 Bu dosyaların hepsi görevin çalışması için gereklidir.
 
----
-
-## Diğer modlar
+### Diğer modlar
 
 ```bash
 # Sadece arena ve sensörler
@@ -99,17 +141,6 @@ ros2 launch competition_bringup competition.launch.py gui:=true rviz:=true
 # SLAM ile yeni harita çıkarma (./run.sh de bunu yapar)
 ros2 launch competition_bringup competition_mapping.launch.py gui:=false rviz:=true
 ```
-
----
-
-## Sürümler ve branch'ler
-
-| Ad | İçerik |
-|---|---|
-| `main` · etiket `v2.0-191sn` | **Teslim sürümü** (bu sayfa) |
-| `teslim-oncesi-tum-denemeler` | Teslim sürümünün sadeleştirilmeden önceki hâli: tüm görev sürümleri ve launch dosyaları |
-| `ilk-calisan-surum-madde11` · etiket `v1.0-263sn` | İlk çalışan sürüm: tek launch, 262–283 s |
-| `kaan-hizlandirma-denemeleri` | Hızlandırma denemeleri (iclalversion1–7) ve ölçüm notları |
 
 ---
 

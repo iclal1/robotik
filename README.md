@@ -1,114 +1,124 @@
-# Autonomous Cube Pushing Robot — ROS 2 Robotics Competition
+# Otonom Küp İtme Robotu · ROS 2
 
-## Teslim sürümü (CSE412/BYM412)
-Yarışma görevi **iclalversion4** ile çalışır: 3/3 küp hedefte, **191,3 s – 215,0 s** (iki tam koşu, sınır 480 s).
-Ortam: Ubuntu 22.04 + ROS 2 Humble + Gazebo Fortress. Kurulum için `./install.sh`.
+**CSE412 / BYM412 Robotik Yarışması.** Diferansiyel sürüşlü robotumuz 6 × 4 m'lik arenada üç renkli küpü bulur ve her birini kendi renginin hedef bölgesine iter. Robot görevi tamamen otonom yapar, insan müdahalesi yoktur.
+
+![Gazebo arenası](docs/phase2_gazebo_final.png)
+
+| | |
+|---|---|
+| **Sonuç** | 3 / 3 küp hedefte |
+| **Süre** | **191,3 s** ve **215,0 s** (iki tam koşu, sınır 480 s) |
+| **Ortam** | Ubuntu 22.04 · ROS 2 Humble · Gazebo Fortress |
+| **Görev sürümü** | `iclalversion4` |
+
+---
+
+## Hızlı başlangıç
 
 ```bash
+# 1) Kurulum (ROS 2 Humble + Gazebo Fortress + bağımlılıklar), sadece ilk sefer
+./install.sh
+
+# 2) Derleme
 source /opt/ros/humble/setup.bash
 colcon build --symlink-install
 source install/setup.bash
+
+# 3) Yarışma görevi
 ros2 launch competition_bringup competition_task_iclalversion4.launch.py gui:=true rviz:=true
 ```
-Önceki koşudan kalan süreçler varsa: `pkill -f "ign gazebo"; pkill -f ros2; pkill -f rviz2`
 
-- Görev zinciri: `cube_pusher_competition_final_v3–v6` → `cube_pusher_chatgpt_v8–v16` → `iclalversion1–10` (`src/competition_bringup/scripts/`).
-- Önceki çalışan sürüm (tek launch, 262–283 s): `v1.0-263sn` etiketi.
-- Çalışma geçmişi: `kaan-ilerleme`, `madde-11`, `iclal-v4-191s` branch'leri.
+`gui:=true` Gazebo penceresini, `rviz:=true` RViz'i açar. Önceki koşudan açık kalan süreçler varsa önce şunu çalıştırın:
+`pkill -f "ign gazebo"; pkill -f ros2; pkill -f rviz2`
 
+Görev bitince terminalde `3/3` ve toplam süre yazar.
 
-University robotics competition project (CSE412/BYM412). A simulated differential-drive robot navigates a 6 × 4 m arena and pushes three colored cubes into matching target zones within an eight-minute autonomous run. The full timed run is demonstrated: 3/3 cubes delivered in 191.3–215.0 s (iclalversion4).
+---
 
-## Environment and technology
+## Mimari
 
-The workspace uses Ubuntu 22.04, ROS 2 Humble, Gazebo Fortress (`ign gazebo`), SLAM Toolbox, Nav2, AMCL, RViz2, Python 3, OpenCV, NumPy, Xacro and `ros_gz` bridges. The 6 × 4 m arena has two interior wall openings, three 0.18 m colored cubes and matching visual target zones. The robot has a 0.40 × 0.30 m chassis, a front passive pusher, an RGB camera and a LiDAR. The LiDAR plane sits above the cubes, so camera-based cube awareness is part of collision safety.
-
-## Current status
-
-| Capability | Status | Evidence |
-| --- | --- | --- |
-| Gazebo arena, robot, camera, LiDAR and ROS interfaces | Verified | [Phase 2](docs/phase2_validation.md) |
-| Saved SLAM map and map server | Verified; 97.07% known grid | [Phase 5B](reports/phase5b_final_status.md) |
-| AMCL initialization and dynamic localization | Verified in bounded trials | [Phases 5C–5E-2](reports/phase5e2_sensor_freshness_navigation_validation.md) |
-| Nav2 path generation and bounded open-area motion | Verified; one 0.335 m trial succeeded | [Phase 5F](reports/phase5f_extended_navigation_validation.md) |
-| Camera cube detection, tracking and costmap obstacles | Verified in diagnostic scenarios | [Phase 5G](reports/phase5g_cube_tracking_costmap_validation.md) |
-| Oriented robot-footprint path checking | Verified in planning-only tests | [Phase 5H](reports/phase5h_narrow_passage_validation.md) |
-| Passage B crossing | Two-direction planning validation only; physical trial pending | [Phase 5H](reports/phase5h_narrow_passage_validation.md) |
-| Passage A crossing | Clearance remains unresolved under measured yaw uncertainty | [Phase 5H](reports/phase5h_narrow_passage_validation.md) |
-| Autonomous cube approach, pushing and three-cube timed run | Verified; 3/3 in 191.3 s and 215.0 s | iclalversion4 |
-
-The Phase 5F bounded navigation trial traveled approximately 0.335 m in Gazebo, returned Nav2 `SUCCEEDED`, and had about 0.0936 m relative ground-truth goal error; no cube moved. This does not validate full-arena or passage traversal. Phase 5H's 76 automated tests passed, but its passage checks were planning-only. The robot's current position to passage A's approach did not pass the required clearance check. See [known issues](docs/KNOWN_ISSUES.md).
-
-## Packages and layout
-
-| Path | Purpose |
-| --- | --- |
-| `src/competition_robot_description` | Xacro robot geometry, links and sensors |
-| `src/competition_simulation` | Competition SDF arena |
-| `src/competition_bringup` | Launch, bridges, localization, navigation, camera perception, safety, RViz, tools and tests |
-| `maps/competition_mapping/20261125T103259Z_572d1928` | Original saved map YAML and PGM |
-| `reports/` | Phase reports and local experimental evidence |
-| `scripts/` | Earlier geometry and simulation validation tools |
-
-## Quick start
-
-Install dependencies from the package manifests using ROS dependency resolution on a prepared Ubuntu 22.04 / Humble / Fortress machine. See [setup](docs/SETUP_TR.md) for verification and the current map portability step. The checked-in default Nav2 map metadata still points to the original machine's absolute PGM path. On another checkout, select the separate [portable Nav2 metadata example](maps/competition_mapping/20261125T103259Z_572d1928/nav2_portable_example.yaml) as `map:=`. Do not edit the original saved map.
-
-Install easy with shell script:
-```bash
-sudo apt update && sudo apt install git -y
-git clone https://github.com/iclal1/robotik.git
-cd robotik
-chmod +x install.sh
-./install.sh
+```mermaid
+flowchart LR
+    subgraph SIM[Gazebo Fortress]
+        R[Robot<br/>LiDAR · RGB kamera · odometri]
+    end
+    R -- ros_gz_bridge --> S[/scan · /camera · /odom/]
+    S --> L[AMCL + map_server<br/>kayıtlı SLAM haritası]
+    S --> D[cube_detector<br/>RGB küp tespiti]
+    L --> N[Nav2<br/>Navfn + Regulated Pure Pursuit]
+    D --> M[Görev düğümü<br/>iclalversion4]
+    L --> M
+    N <--> M
+    M --> G[cmd_vel_guard<br/>güvenlik katmanı]
+    G -- cmd_vel --> R
 ```
 
-Run easy with shell script:
-```bash
-cd robotik
-chmod +x run.sh
-./run.sh
+| Katman | Ne yapar |
+|---|---|
+| **Algı** | LiDAR ile engel ve konum. RGB kamera ile küpün rengini, merkezini ve hedefe giriş durumunu ölçer. |
+| **Konumlama** | Önceden SLAM Toolbox ile çıkarılan harita ve AMCL. |
+| **Planlama** | Nav2 küpün arkasındaki hazırlık noktasına götürür. İtme rotaları duvar geçitlerinden geçen sabit segmentlerdir. |
+| **Görev** | Durum makinesi: yaklaş → hizalan → it → hedefi RGB ile doğrula → geri çekil → sıradaki küp. Kurtarma davranışları da burada. |
+| **Güvenlik** | Engel bekçisi (LiDAR, harita, küp konumları, kamera) çarpışma riskinde hareketi durdurur. |
+
+---
+
+## Depo yapısı
+
+```
+src/
+├── competition_bringup/          # launch, config, görev ve algı düğümleri
+│   ├── launch/
+│   │   ├── competition_task_iclalversion4.launch.py   ← yarışma görevi
+│   │   ├── competition.launch.py                      ← arena + sensör köprüleri
+│   │   ├── competition_mapping.launch.py              ← SLAM ile harita çıkarma
+│   │   └── competition_nav2.launch.py                 ← kayıtlı harita + Nav2
+│   ├── scripts/
+│   │   ├── iclalversion4.py                ← görev düğümü (giriş noktası)
+│   │   ├── cube_detector_competition_final_v4.py
+│   │   └── …                               ← görev zinciri ve temel modüller
+│   └── config/                             ← Nav2, köprü ve harita ayarları
+├── competition_robot_description/  # robot URDF/xacro
+└── competition_simulation/         # arena dünyası
+maps/                               # SLAM ile çıkarılan haritalar
+docs/                               # kurulum, çalıştırma ve mimari notları
 ```
 
-```bash
-cd ~/robotics_competition_ws
-source /opt/ros/humble/setup.bash
-rosdep install --from-paths src --ignore-src -r -y
-colcon build --symlink-install
-source install/setup.bash
-```
+**Görev zinciri.** `iclalversion4.py` önceki sürümlerin üzerine kuruludur ve her halka bir öncekini içe aktarır:
+`cube_pusher_competition_final_v3 → v6` → `cube_pusher_chatgpt_v8 → v16` → `iclalversion → iclalversion4`.
+Bu dosyaların hepsi görevin çalışması için gereklidir.
 
-Run **one** launch mode at a time:
+---
+
+## Diğer modlar
 
 ```bash
-# Simulation and ROS sensor interfaces
-ros2 launch competition_bringup competition.launch.py gui:=false rviz:=true
+# Sadece arena ve sensörler
+ros2 launch competition_bringup competition.launch.py gui:=true rviz:=true
 
-# Alternatively, online mapping mode
+# SLAM ile yeni harita çıkarma (./run.sh de bunu yapar)
 ros2 launch competition_bringup competition_mapping.launch.py gui:=false rviz:=true
-
-# Alternatively, saved-map Nav2, RViz and planning with motion disabled
-ros2 launch competition_bringup competition_nav2.launch.py gui:=false rviz:=true enable_motion:=false map:=$PWD/maps/competition_mapping/20261125T103259Z_572d1928/map.yaml
 ```
 
-Run the non-motion automated suite after sourcing the workspace:
+---
 
-```bash
-python3 -m pytest -q src/competition_bringup/test
-```
+## Sürümler ve branch'ler
 
-`enable_motion:=false` is the Nav2 launch default. Keep it disabled for planning and diagnostics. A successful `ComputePathToPose` result alone does not prove the full robot can follow a path safely. Motion-enabled trials require fresh localization and cube tracks, map and live-costmap clearance, footprint and controller checks, a working emergency stop, and a bounded trial plan. Do not start duplicate Gazebo or Nav2 instances.
+| Ad | İçerik |
+|---|---|
+| `main` · etiket `v2.0-191sn` | **Teslim sürümü** (bu sayfa) |
+| `teslim-oncesi-tum-denemeler` | Teslim sürümünün sadeleştirilmeden önceki hâli: tüm görev sürümleri ve launch dosyaları |
+| `ilk-calisan-surum-madde11` · etiket `v1.0-263sn` | İlk çalışan sürüm: tek launch, 262–283 s |
+| `kaan-hizlandirma-denemeleri` | Hızlandırma denemeleri (iclalversion1–7) ve ölçüm notları |
 
-## Documentation
+---
 
-- [Turkish project status](docs/PROJECT_STATUS_TR.md)
-- [Turkish roadmap](docs/ROADMAP_TR.md)
-- [Turkish setup guide](docs/SETUP_TR.md)
-- [Turkish run guide](docs/RUN_GUIDE_TR.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Known issues](docs/KNOWN_ISSUES.md)
-- [Team workflow](docs/TEAM_GUIDE_TR.md)
-- [GitHub checklist](docs/GITHUB_CHECKLIST.md)
-- [Repository preparation report](reports/github_repository_preparation.md)
+## Ekip
 
+| | GitHub |
+|---|---|
+| İclal | [iclal1](https://github.com/iclal1) |
+| Kaan Tunalı | [KaanTunali](https://github.com/KaanTunali) |
+| Mehmet Alper Kocaoğlu | [mehmetalper04](https://github.com/mehmetalper04) |
 
+Ayrıntılı dokümanlar: [kurulum](docs/SETUP_TR.md) · [çalıştırma](docs/RUN_GUIDE_TR.md) · [mimari](docs/ARCHITECTURE.md) · [bilinen sorunlar](docs/KNOWN_ISSUES.md)

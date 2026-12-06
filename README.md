@@ -1,3 +1,25 @@
+# İlk çalışan sürüm: cube_pusher (28 Kasım 2026, 262–283 s)
+
+> **Bu branch takımın ilk çalışan sürümüdür, resmî sürüm değildir.** Resmî (teslim) sürüm, iclalversion4 (5 Aralık 2026, 191–215 s), [`main`](https://github.com/iclal1/robotik/tree/main) branch'indedir.
+
+| Tarih | Sonuç | Süre |
+|---|---|---|
+| 28 Kasım 2026 | 3 / 3 | 262 s (ilk koşu); tekrarlarda 262–283 s |
+
+Ortam: Ubuntu 22.04 · ROS 2 Humble · Gazebo Fortress
+
+```bash
+git clone -b ilk-surum-262-283sn-28kasim https://github.com/iclal1/robotik.git robotik_ilk
+cd robotik_ilk
+source /opt/ros/humble/setup.bash
+colcon build --symlink-install && source install/setup.bash
+ros2 launch competition_bringup competition_task.launch.py
+```
+
+Gazebo ve RViz varsayılan olarak açılır. Görev düğümü: `src/competition_bringup/scripts/cube_pusher.py`. Etiket: `v1.0-263sn`.
+
+---
+
 # Autonomous Cube Pushing Robot — ROS 2 Robotics Competition
 
 Work in progress for a university robotics competition. This project develops a simulated differential-drive robot intended to navigate an arena and push three colored cubes into matching target zones within an eight-minute autonomous run. Autonomous cube delivery and the full timed run have **not** been demonstrated.

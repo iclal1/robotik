@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ChatGPT V9: retain the successful V8 GREEN and RED staging, safely resume
+"""kup_itici_t09: retain the successful V8 GREEN and RED staging, safely resume
 partially completed RED/BLUE push segments after fresh RGB confirmation.
 
 Observed V8 problem: RED segment 1 stopped, withdrew, and raised
@@ -13,7 +13,7 @@ made forward progress and remained near the intended corridor, then re-enter
 V8's existing guarded segment/alignment/push sequence from the observed cube
 position. At most two recoveries per segment. All other failures propagate.
 
-This controller requires the already-installed ChatGPT V8, V6 and V3 Python
+This controller requires the already-installed kup_itici_t08, V6 and V3 Python
 modules. No bypass of the velocity guard, collision guard, or RGB verification.
 Real-world ROS/Gazebo compatibility and 3/3 delivery remain untested.
 """
@@ -103,7 +103,7 @@ class CubePusher(V8Pusher):
         self._v9_recoveries = 0
         self.create_subscription(Detection3DArray, '/cube_detector/detections_3d',
                                  self._v9_on_detections, 5)
-        self.get_logger().info('ChatGPT V9: V8 green/staging preserved; RGB-confirmed RED/BLUE resumption')
+        self.get_logger().info('kup_itici_t09: V8 green/staging preserved; RGB-confirmed RED/BLUE resumption')
 
     def _v9_on_detections(self, msg):
         if time.monotonic() < self._v9_collect_after:

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""gorev_s17_teslim: gorev_s16_mavi_rota_bolme (6/6, 200.5-232.5 s) + two of iclalversion8's speed changes.
+"""gorev_s17_teslim: gorev_s16_mavi_rota_bolme (6/6, 200.5-232.5 s) + two of gorev_s08's speed changes.
 
 Where the 6 gorev_s16_mavi_rota_bolme runs spend their time (sim s, typical run):
   green 31-36, red 76-107, blue 86-103; the eight guarded pushes alone take
   ~82 s, the post-push withdrawals ~2-3 s each.
-Two changes from iclalversion8 (5 Dec, 3/3) that iclalversion9 also kept,
-WITHOUT iclalversion8's faster turn gain (that one made v8 slower):
+Two changes from gorev_s08 (5 Dec, 3/3) that gorev_s09 also kept,
+WITHOUT gorev_s08's faster turn gain (that one made v8 slower):
   - RED/BLUE loaded cruise 0.22 -> 0.25 m/s (contact 0.105 and blind push
     speeds unchanged; V16 RGB steering and its 8.2 cm corridor unchanged;
     cmd_vel_guard still clamps);
@@ -52,7 +52,7 @@ class CubePusher(IC16Pusher):
     def __init__(self):
         super().__init__()
         self.announce(f'gorev_s17_teslim: red/blue loaded cruise {LOADED_CRUISE_MPS} m/s, '
-                      f'withdrawal {WITHDRAW_MAX_V} m/s (iclalversion8 values, turns unchanged)')
+                      f'withdrawal {WITHDRAW_MAX_V} m/s (gorev_s08 values, turns unchanged)')
 
 
 def main():

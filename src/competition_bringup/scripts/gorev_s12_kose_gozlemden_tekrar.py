@@ -17,7 +17,7 @@ Fix B: if the corner still fails (not centered / persistent hold / no safe
    staging / unsafe reverse), the robot does NOT replan from where it stands.
    It drives back exactly to the route's corner observation point (where Nav2
    left it, with free space around it), faces the cube's measured centre and
-   plans once more with the 0.60 m corner lead (iclalversion6c's wider turn).
+   plans once more with the 0.60 m corner lead (gorev_s06c's wider turn).
    Once per cube; all live guards unchanged.
 """
 import math

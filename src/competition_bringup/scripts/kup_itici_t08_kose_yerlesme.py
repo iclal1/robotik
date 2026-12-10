@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ChatGPT V8: V6 GREEN + navigation unchanged; guard-aware RED/BLUE staging.
+"""kup_itici_t08: V6 GREEN + navigation unchanged; guard-aware RED/BLUE staging.
 
 V6 delivered GREEN and navigated to RED in 55.58 simulated seconds, but stopped
 because its RED staging turn was too close to the north wall. This subclass
@@ -105,7 +105,7 @@ class Plan:
 class CubePusher(V6Pusher):
     def __init__(self):
         super().__init__()
-        self.get_logger().info('ChatGPT V8 active: V6 GREEN unchanged; guarded RED/BLUE escape')
+        self.get_logger().info('kup_itici_t08 active: V6 GREEN unchanged; guarded RED/BLUE escape')
         self.seg_mode = None
         self.seg_index = 0
 

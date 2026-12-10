@@ -21,7 +21,7 @@ What this version uses / changes (speeds identical to gorev_s04_hizli_nav2):
    up to ONE no-progress rejoin per segment, only while the cube is still
    inside the original route corridor (cross and heading limits unchanged).
    This covers the 14:40 blue failure.
-3. iclalversion10's fix, carried over: while staging/turning for segment >= 2,
+3. gorev_s10's fix, carried over: while staging/turning for segment >= 2,
    an unresolved (clipped) camera outline of the CURRENT cube is ignored when
    the robot is >= 0.30 m from its stored centre (seen at blue seg 3 in the
    v7, v8 and v9 logs). The cube stays guarded through its stored centre,
@@ -80,7 +80,7 @@ class CubePusher(IC7Pusher):
                               'instead of skipping')
             raise
 
-    # ---- Fix 3: iclalversion10's own-cube clipped outline rule ----
+    # ---- Fix 3: gorev_s10's own-cube clipped outline rule ----
     def blocking_obstacle(self, pose, v, w, contact):
         result = super().blocking_obstacle(pose, v, w, contact)
         if not (result and result.startswith(f'unresolved {self.color} RGB')):

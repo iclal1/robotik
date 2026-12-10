@@ -10,7 +10,7 @@ install(PROGRAMS
   scripts/cmd_vel_guard.py
   scripts/contact_control.py
   scripts/cube_detector.py
-  scripts/cube_detector_competition_final_v4.py
+  scripts/kup_algilayici.py
   scripts/cube_geometry.py
   scripts/kup_itici_t10_kose_ilk_temas.py
   scripts/kup_itici_t11_baslangica_donmeden.py

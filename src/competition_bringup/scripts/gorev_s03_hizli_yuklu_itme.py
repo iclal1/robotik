@@ -47,7 +47,7 @@ if _red[1][1] == (1.60, -0.10):
 class CubePusher(IC2Pusher):
     def __init__(self):
         super().__init__()
-        self.announce(f'iclalversion3b: RED/BLUE loaded cruise {LOADED_CRUISE_MPS:.2f} m/s; '
+        self.announce(f'gorev_s03b: RED/BLUE loaded cruise {LOADED_CRUISE_MPS:.2f} m/s; '
                       f'red seg 2 ends at {RED_SEG2_END}')
 
     def align_push(self, center, goal, lead, via=()):

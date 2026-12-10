@@ -98,7 +98,7 @@ Bedeli: mavinin fazladan bir itmesi, ortalama ~20 s. gorev_s17_teslim bunun bir 
 | gorev_s13_mavi_son_parca (daha hızlı, mavi köşede ara sıra atlıyor) | 6 Aralık 2026 | 184–208 s (7 koşuda 5 × 3/3) | `main` | `ros2 launch competition_bringup gorev_s13_mavi_son_parca.launch.py` |
 | Önceki hızlı sürüm, gorev_s04_hizli_nav2 | 5 Aralık 2026 | 191–215 s (tekrarlarda küp atlıyor) | `main` | `ros2 launch competition_bringup gorev_s04_hizli_nav2.launch.py` |
 | İlk çalışan sürüm, cube_pusher | 28 Kasım 2026 | 262–283 s | `ilk-surum-262-283sn-28kasim` | `ros2 launch competition_bringup competition_task.launch.py` |
-| Tüm görev denemeleri (o daldaki eski adlarıyla chatgpt v8–v16, iclalversion1–10) | 4–5 Aralık 2026 | 3/3 olanlar 191–226 s | `arsiv-denemeler-4-5aralik` | sadece inceleme için |
+| Tüm görev denemeleri (eski dosya adlarıyla) | 4–5 Aralık 2026 | 3/3 olanlar 191–226 s | `arsiv-denemeler-4-5aralik` | sadece inceleme için |
 | Hızlandırma ölçüm notları | 5 Aralık 2026 | – | `arsiv-hizlandirma-notlari-5aralik` | sadece inceleme için |
 
 Başka bir sürümü indirip çalıştırmak (örnek: ilk sürüm):
@@ -111,7 +111,7 @@ colcon build --symlink-install && source install/setup.bash
 ros2 launch competition_bringup competition_task.launch.py
 ```
 
-Etiketler: `v5.0-gorev-s17-teslim` = resmî (teslim) sürüm, `v4.0-iclalversion16` (= gorev_s16), `v3.0-iclalversion13` (= gorev_s13), `v2.0-191sn` (= gorev_s04), `v1.0-263sn` = ilk çalışan sürüm.
+Etiketler: `v5.0-gorev-s17-teslim` = resmî (teslim) sürüm, `v4.0-gorev-s16`, `v3.0-gorev-s13`, `v2.0-191sn` (= gorev_s04), `v1.0-263sn` = ilk çalışan sürüm.
 
 ---
 
@@ -156,7 +156,7 @@ src/
 │   │   └── competition_nav2.launch.py               ← kayıtlı harita + Nav2
 │   ├── scripts/
 │   │   ├── gorev_s17_teslim.py                        ← görev düğümü
-│   │   ├── cube_detector_competition_final_v4.py    ← RGB küp tespiti
+│   │   ├── kup_algilayici.py    ← RGB küp tespiti
 │   │   └── …                                        ← görev zinciri ve temel modüller
 │   └── config/                                      ← Nav2, köprü ve harita ayarları
 ├── competition_robot_description/                   ← robot URDF/xacro
@@ -219,8 +219,7 @@ ros2 launch competition_bringup competition_mapping.launch.py gui:=false rviz:=t
 
 | | GitHub |
 |---|---|
-| İclal | [iclal1](https://github.com/iclal1) |
-| Kaan Tunalı | [KaanTunali](https://github.com/KaanTunali) |
-| Mehmet Alper Kocaoğlu | [mehmetalper04](https://github.com/mehmetalper04) |
+| İclal Kalkan | [iclal1](https://github.com/iclal1) |
+| Berat Kaan Tunalı | [KaanTunali](https://github.com/KaanTunali) |
 
 Ayrıntılı dokümanlar: [kurulum](docs/SETUP_TR.md) · [çalıştırma](docs/RUN_GUIDE_TR.md) · [mimari](docs/ARCHITECTURE.md) · [bilinen sorunlar](docs/KNOWN_ISSUES.md)

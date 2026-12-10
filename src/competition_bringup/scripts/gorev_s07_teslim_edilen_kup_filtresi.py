@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""gorev_s07_teslim_edilen_kup_filtresi: iclalversion6c + delivered-cube camera filter + hold retry.
+"""gorev_s07_teslim_edilen_kup_filtresi: gorev_s06c + delivered-cube camera filter + hold retry.
 
 19:46 trial (v6c, 1/3) and its video:
 - RED segment 3: while turning at its stand-off (1.51,-0.52) the camera

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""gorev_s13_mavi_son_parca: gorev_s12_kose_gozlemden_tekrar + BLUE segment 3 gets the same fix RED segment 3 got in iclalversion3b.
+"""gorev_s13_mavi_son_parca: gorev_s12_kose_gozlemden_tekrar + BLUE segment 3 gets the same fix RED segment 3 got in gorev_s03b.
 
 15:53 trial (gorev_s12_kose_gozlemden_tekrar, 2/3, 206.0 s): the new corner handling worked -
 blue/1 (the corner that failed at 15:48) and blue/2 were delivered. BLUE
@@ -9,7 +9,7 @@ guard held it on wall cells three times ('Persistent motion hold'), the one
 retry hit the same spot and blue was skipped ~0.9 m from its target. The
 same blue seg-3 hold is in the v7, v8 and v9 logs.
 
-RED had exactly this problem at its seg-3 turn; iclalversion3b fixed it by
+RED had exactly this problem at its seg-3 turn; gorev_s03b fixed it by
 ending red segment 2 10 cm farther east and driving STRAIGHT to 0.50 m
 behind the cube before turning (red seg 3 has passed in every run since).
 Same fix for blue:

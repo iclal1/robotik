@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""gorev_s04_hizli_nav2: iclalversion3b (3/3 in 213.2 s, 5 Dec 17:55) + three time savers.
+"""gorev_s04_hizli_nav2: gorev_s03b (3/3 in 213.2 s, 5 Dec 17:55) + three time savers.
 
 Where the 213 s went (sim): pushes ~89 s, Nav2 ~28 s, in-place turns ~27 s,
 staging moves ~25 s, 0.35 m withdrawals ~18 s, standing still only ~16 s.

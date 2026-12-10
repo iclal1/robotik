@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """gorev_s06_kose_yeniden_deneme: gorev_s04_hizli_nav2 (3/3 in 191.3 s) + corner pre-push retry.
 
-iclalversion5 (faster push 0.26 / Nav2 0.75) trial, 5 Dec 18:12: RED corner
+gorev_s05 (faster push 0.26 / Nav2 0.75) trial, 5 Dec 18:12: RED corner
 pre-push RGB check measured side=-0.046 m > 0.038 m -> RED skipped while
 the robot stood right behind the red cube in the corner; Nav2 then could
 not leave ('collision ahead', spin/backup failed) -> run lost. The v5 speed
@@ -44,7 +44,7 @@ class CubePusher(IC4Pusher):
         super().__init__()
         self._ic6_retried = set()
         self._ic6_last_rgb = None
-        self.announce('iclalversion6c: corner pre-push side tolerance 5.0 cm + one restage '
+        self.announce('gorev_s06c: corner pre-push side tolerance 5.0 cm + one restage '
                       'retry (Nav2 0.64 m/s, cruise 0.22 m/s as gorev_s04_hizli_nav2)')
 
     def _v10_stationary_rgb(self, expected):

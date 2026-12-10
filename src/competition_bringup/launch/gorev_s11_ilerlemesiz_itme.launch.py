@@ -62,7 +62,7 @@ def generate_launch_description():
         Node(package='nav2_lifecycle_manager', executable='lifecycle_manager',
              name='lifecycle_manager_nav2', parameters=[common, {'autostart': True,
              'bond_timeout': 20.0, 'node_names': lifecycle}], output='screen'),
-        Node(package='competition_bringup', executable='cube_detector_competition_final_v4.py',
+        Node(package='competition_bringup', executable='kup_algilayici.py',
              parameters=[common], output='screen'),
         Node(package='competition_bringup', executable='gorev_s11_ilerlemesiz_itme.py',
              name='gorev_s11_ilerlemesiz_itme',

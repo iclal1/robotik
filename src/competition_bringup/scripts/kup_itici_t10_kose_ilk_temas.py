@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ChatGPT V10: V6 GREEN intact; revised corner-cube first-contact alignment.
+"""kup_itici_t10: V6 GREEN intact; revised corner-cube first-contact alignment.
 
 Observed V9 failure: GREEN completed, RED Nav2 completed, then repeated staging
 turns at y=1.57..1.63 were vetoed by real LiDAR at (0.21, 0.17).
@@ -62,7 +62,7 @@ def stand_off_point(cube, goal, lead):
 class CubePusher(V9Pusher):
     def __init__(self):
         super().__init__()
-        self.get_logger().info('ChatGPT V10: V6 GREEN unchanged; direct guarded RED/BLUE staging')
+        self.get_logger().info('kup_itici_t10: V6 GREEN unchanged; direct guarded RED/BLUE staging')
 
     def _v10_scene(self, current, center):
         """Build a conservative world-frame obstacle snapshot from map + real LiDAR.
